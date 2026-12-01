@@ -1,5 +1,6 @@
 # Aider Configuration for CIPO.DEV Workspace
-# Ensures governance and rule files are loaded read-only into every session
+# Ensures governance and static rule files (Level 1) are loaded read-only into every session.
+# Never include volatile files (e.g. STATUS.md) here to preserve LLM prompt/prefix caching.
 
 read:
   - AGENTS.md

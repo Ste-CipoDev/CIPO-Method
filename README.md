@@ -52,15 +52,24 @@ Nessuna riga di codice senza una specifica validata. La skill impedisce all'agen
 ### 2. La Gerarchia della Memoria su 3 Piani
 Il contesto volatile della chat non è un archivio. La memoria vive sul filesystem:
 - **Piano 1 — Memoria Generale (`_system/memory/`):** Fatti trasversali stabili riusabili tra progetti (`people.md`, `terminology.md`).
-- **Piano 2 — Memoria di Progetto (`PROGETTI/<progetto>/MEMORY.md`):** Il **PERCHÉ**. Log cronologico immutabile (`## AAAA-MM-GG: titolo`) con decisioni architetturali, vincoli scoperti e bug risolti alla radice. *Divieto assoluto di to-do list qui dentro.*
+- **Piano 2 — Memoria di Progetto (`PROGETTI/<progetto>/MEMORY.md`):** Il **PERCHÉ**. Log cronologico immutabile (`## AAAA-MM-GG: titolo`) aggiornato esclusivamente in modalità *append* in coda al file (la più recente in fondo, senza riscrivere la storia) con decisioni architetturali, vincoli scoperti e bug risolti alla radice. *Divieto assoluto di to-do list qui dentro.*
 - **Piano 3 — Stato di Progetto (`PROGETTI/<progetto>/STATUS.md`):** Il **COSA**. Fotografia istantanea dello stato attuale, fase corrente, riga singola del "Prossimo passo immediato", tabella dei task e blocchi. Si riscrive costantemente e si compatta sotto le 300 righe.
 
 ### 3. Protocollo di Tracciamento Automatico ad Ogni Modifica & Gate di Verifica (DoD)
-Zero debito di contesto e zero assunzioni. L'agente aggiorna autonomamente `STATUS.md` e `MEMORY.md` contestualmente a ogni modifica.  
-**Regola DoD (Definition of Done):** È vietato marcare un task come `fatto` senza verifica deterministica (compilazione o test superato). Comando ed esito vanno esplicitati nelle note del task.
+Zero debito di contesto e zero assunzioni. L'agente aggiorna autonomamente `STATUS.md` e `MEMORY.md` contestualmente a ogni modifica, preservando il **Prompt / Prefix Caching** degli LLM:
+- **Regola "Write-Only in Session" (`STATUS.md`):** `STATUS.md` va letto **una sola volta** all'avvio della chat (Livello 5). Nei turni successivi della stessa sessione l'agente lo aggiorna su disco senza rileggerlo, mantenendo in memoria lo stato già caricato nella finestra attiva. *`STATUS.md` non va mai inserito nei file di caricamento automatico statico (`read:` o inclusioni dirette).*
+- **Append-Only (`MEMORY.md`):** Gli aggiornamenti vanno eseguiti esclusivamente in modalità *append* in fondo al file, senza rileggere o riscrivere le sezioni storiche.
+- **Regola DoD (Definition of Done):** È vietato marcare un task come `fatto` senza verifica deterministica (compilazione o test superato). Comando ed esito vanno esplicitati nelle note del task.
 
-### 4. Isolamento Rigoroso delle Chat (Golden Rule)
-**Una chat per ogni singolo progetto.** Per evitare l'inquinamento cognitivo (*context drift*) e il degrado prestazionale degli LLM, le sessioni non si mescolano mai. In caso di cambio progetto, l'agente esegue il salvataggio automatico su disco e invita formalmente ad aprire una nuova chat pulita.
+### 4. Isolamento Rigoroso delle Chat, Ordine di Boot & Prompt Caching
+**Una chat per ogni singolo progetto (e per singolo PRD).** Per evitare l'inquinamento cognitivo (*context drift*), azzerare il peso dei diff precedenti e massimizzare i *cache hit* tramite *exact prefix matching*:
+- **Ordine Deterministico di Boot (dal più statico al più volatile):** All'apertura di una nuova chat, l'agente carica il contesto rigorosamente in questo ordine:
+  1. **Livello 1 (Immutabile):** `AGENTS.md` e `_system/rules/*`
+  2. **Livello 2 (Quasi immutabile):** `_system/memory/*`
+  3. **Livello 3 (Append-only):** `PROGETTI/<progetto>/MEMORY.md`
+  4. **Livello 4 (Statico per la feature):** `PROGETTI/<progetto>/PRD.md`
+  5. **Livello 5 (Volatile):** `PROGETTI/<progetto>/STATUS.md`
+- **Ciclo di Vita delle Chat:** In caso di cambio progetto, l'agente salva su disco e invita formalmente ad aprire una nuova chat pulita. **Al completamento di un intero PRD** (o al passaggio a un nuovo PRD sullo stesso progetto), apri sempre una **nuova chat pulita** per riutilizzare in cache i Livelli 1–3 azzerando i diff delle fasi precedenti.
 
 ### 5. Dieta delle Skill per Singolo Progetto (`.agents/skills.json`)
 Caricare globalmente decine di skill irrilevanti (es. Unity 3D in un ERP web, o Supabase in un applicativo desktop .NET) spreca fino al 40% della finestra di contesto a ogni prompt. La skill configura l'isolamento locale conforme allo schema del runtime:
@@ -189,7 +198,7 @@ All Cascade and AI agents must strictly follow the governance standards in `_sys
 ```
 
 #### E. Aider (`.aider.conf.yml`)
-Crea `.aider.conf.yml` nella root del progetto per caricare le regole in sola lettura:
+Crea `.aider.conf.yml` nella root del progetto per caricare **solo** le regole statiche in sola lettura (non inserire mai `STATUS.md` o file volatili in `read:` per non invalidare il *prefix caching*):
 ```yaml
 # Aider configuration
 read:
@@ -232,12 +241,14 @@ commit-prompt: "All commit messages must be strictly in Italian following Conven
 
 ---
 
-## 👨‍💻 Autore
+## 👨‍💻 Autore & Riconoscimenti
 
 Ideato e curato da **Stefano Cipollitti**  
 Senior Software Engineer, Consulente Indipendente & Formatore  
 - Sito Web: [cipo.dev](https://cipo.dev)  
 - Profilo GitHub: [@Ste-CipoDev](https://github.com/Ste-CipoDev)
+
+Un ringraziamento speciale a **Michele Franceschet**, la cui visione metodologica e spinta verso il rigore strutturale hanno acceso la scintilla iniziale di questo framework di governance.
 
 ---
 

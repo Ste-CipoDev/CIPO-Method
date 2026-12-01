@@ -50,8 +50,8 @@ Mai mescolare i piani di memoria. Ogni informazione ha una destinazione precisa 
 | Piano | Percorso File | Contenuto e Scopo | Ciclo di Vita |
 |---|---|---|---|
 | **1. Memoria Generale** | `_system/memory/` | Fatti stabili, riusabili trasversalmente su più progetti: persone (`people.md`), terminologia di business (`terminology.md`), credenziali non sensibili, preferenze operative stabili. | Si accumula nel tempo, consultabile da qualsiasi chat. |
-| **2. Memoria di Progetto** | `PROGETTI/<progetto>/MEMORY.md` | Il **PERCHÉ**: Log cronologico con voci datate (`## AAAA-MM-GG: titolo`, la più recente in alto). Decisioni architetturali, vincoli tecnici scoperti, librerie scartate con motivazione, bug critici risolti alla radice. **VIETATO inserire task o to-do list.** | Storico immutabile append-only. Non si cancella. |
-| **3. Stato di Progetto** | `PROGETTI/<progetto>/STATUS.md` | Il **COSA**: Fotografia istantanea dello stato attuale. Fase corrente, data ultimo aggiornamento, riga singola del "Prossimo passo immediato", tabella dei task (`#`, `Task`, `Stato`, `Priorità`, `Scadenza`, `Note`), sezione `Blocchi`. | **Si riscrive e si compatta costantemente.** Tetto massimo consigliato: 300 righe. |
+| **2. Memoria di Progetto** | `PROGETTI/<progetto>/MEMORY.md` | Il **PERCHÉ**: Log cronologico con voci datate (`## AAAA-MM-GG: titolo`, **append-only in coda al file**, la più recente in fondo). Decisioni architetturali, vincoli tecnici scoperti, librerie scartate con motivazione, bug critici risolti alla radice. **VIETATO inserire task o to-do list.** | Storico immutabile append-only. Non si cancella e non si riscrive. |
+| **3. Stato di Progetto** | `PROGETTI/<progetto>/STATUS.md` | Il **COSA**: Fotografia istantanea dello stato attuale. Fase corrente, data ultimo aggiornamento, riga singola del "Prossimo passo immediato", tabella dei task (`#`, `Task`, `Stato`, `Priorità`, `Scadenza`, `Note`), sezione `Blocchi`. **Mai inserirlo nei caricamenti statici automatici (`read:` o inclusioni dirette).** | **Si riscrive e si compatta costantemente.** Tetto massimo consigliato: 300 righe. |
 
 ---
 
@@ -59,22 +59,30 @@ Mai mescolare i piani di memoria. Ogni informazione ha una destinazione precisa 
 
 L'agente aggiorna la persistenza su disco **in piena autonomia e in tempo reale**:
 
-1. **Tracciamento dello Stato & Gate di Verifica (DoD)**: Ogni volta che completi un task o modifichi file di codice, **aggiorna contestualmente `STATUS.md`** del progetto (aggiorna la data odierna e ridefinisci la riga "Prossimo passo immediato").
+1. **Tracciamento dello Stato, Regola "Write-Only in Session" & Gate di Verifica (DoD)**:
+   - **Write-Only in Session (Prefix Caching):** `STATUS.md` va letto **una sola volta** all'avvio della chat (Livello 5 del boot). Nei turni successivi della stessa sessione, **aggiornalo su disco senza rileggerlo**, mantenendo in memoria lo stato già caricato nella finestra attiva per preservare l'integrità del prefisso in cache. Non inserire mai `STATUS.md` nei file di caricamento automatico statico (`read:` o inclusioni dirette).
+   - **Aggiornamento Contestuale:** Ogni volta che completi un task o modifichi file di codice, aggiorna contestualmente `STATUS.md` del progetto (data odierna e riga "Prossimo passo immediato").
    - **Regola DoD (Definition of Done)**: È tassativamente vietato marcare un task come `fatto` senza averne eseguito e superato la verifica deterministica (compilazione `dotnet build` / `npm run build`, suite di test o linter). Riporta sempre il comando eseguito e l'esito nella colonna Note. Se la verifica fallisce o non è eseguibile, il task rimane `in corso` o passa a `bloccato`.
-2. **Tracciamento delle Decisioni**: Se durante lo sviluppo emerge un vincolo tecnico imprevisto, una decisione architetturale o la risoluzione alla radice di un problema, **registra immediatamente la voce datata in `MEMORY.md`**.
+2. **Tracciamento delle Decisioni (Append-Only)**: Se durante lo sviluppo emerge un vincolo tecnico imprevisto, una decisione architetturale o la risoluzione alla radice di un problema, **aggiungi immediatamente la voce datata esclusivamente in modalità *append* in fondo a `MEMORY.md`**, senza rileggere o riscrivere le sezioni storiche.
 3. **Compattazione Deterministica a Finestra Mobile**: Mantieni in `STATUS.md` solo i task attivi e un massimo di **5 task completati recentemente**. Quando si chiude un sesto task, riassumi i task completati precedenti in una voce aggregata di rilascio in `MEMORY.md` ed eliminali da `STATUS.md`, mantenendo il file sempre al di sotto delle 50 righe.
 
 ---
 
-## 5. Isolamento delle Chat & Gestione del Cambio Contesto
+## 5. Isolamento delle Chat, Ordine di Boot & Prompt Caching
 
-Per scongiurare il degrado delle performance dei modelli linguistici (*context pollution*, allucinazioni da cross-talk):
+Per scongiurare il degrado delle performance dei modelli linguistici (*context pollution*, allucinazioni da cross-talk) e massimizzare i *cache hit* tramite *exact prefix matching*:
 
-- **Golden Rule: Una Chat per Progetto**: Ogni progetto attivo vive nella sua specifica sessione di conversazione.
+- **Ordine Deterministico di Boot della Sessione (dal più statico al più volatile)**: All'apertura di una nuova chat, leggi i file di contesto rigorosamente in questa sequenza:
+  1. **Livello 1 (Immutabile):** `AGENTS.md` e `_system/rules/*`
+  2. **Livello 2 (Quasi immutabile):** `_system/memory/*`
+  3. **Livello 3 (Append-only):** `PROGETTI/<progetto>/MEMORY.md`
+  4. **Livello 4 (Statico per la feature):** `PROGETTI/<progetto>/PRD.md`
+  5. **Livello 5 (Volatile):** `PROGETTI/<progetto>/STATUS.md`
+- **Golden Rule: Una Chat per Progetto & per PRD**: Ogni progetto attivo vive nella sua specifica sessione di conversazione. **Al completamento di un intero PRD** (o al passaggio a un nuovo PRD sullo stesso progetto), apri una **nuova chat pulita**: in questo modo riutilizzi in cache i Livelli 1–3 azzerando il peso dei diff delle fasi precedenti.
 - **Protocollo di Cambio Progetto**: Se l'utente richiede di passare a un altro progetto all'interno della medesima chat:
-  1. Esegui il salvataggio automatico dello stato: sincronizza `STATUS.md` e `MEMORY.md` del progetto uscente.
-  2. Invia la notifica di salvataggio e **raccomanda formalmente all'utente di aprire una nuova chat pulita** per il nuovo progetto per preservare la qualità del contesto.
-  3. Se l'utente sceglie comunque di proseguire nella stessa chat, leggi immediatamente i file `STATUS.md` e `MEMORY.md` del nuovo progetto prima di generare qualsiasi output.
+  1. Esegui il salvataggio automatico dello stato: sincronizza `STATUS.md` e `MEMORY.md` (in append) del progetto uscente.
+  2. Invia la notifica di salvataggio e **raccomanda formalmente all'utente di aprire una nuova chat pulita** per il nuovo progetto per preservare la qualità del contesto e la cache di prefisso.
+  3. Se l'utente sceglie comunque di proseguire nella stessa chat, leggi immediatamente i file del nuovo progetto nell'ordine deterministico (`MEMORY.md`, `PRD.md`, `STATUS.md`) prima di generare qualsiasi output.
 
 ---
 
@@ -189,7 +197,7 @@ Stato: todo, in corso, bloccato. Priorità: alta, media, bassa.
 # MEMORY: [Nome Progetto]
 
 Log cronologico immutabile delle decisioni architetturali, scoperte tecniche e lezioni apprese.
-La voce più recente va sempre in alto. Non inserire to-do list o stati di avanzamento (riservati a STATUS.md).
+Le nuove voci vanno aggiunte esclusivamente in coda al file (append-only, la più recente in fondo) per preservare il prefix caching. Non inserire to-do list o stati di avanzamento (riservati a STATUS.md).
 
 ---
 
