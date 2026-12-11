@@ -21,13 +21,13 @@
 >    - **Claude Code**: genera/integra `CLAUDE.md`.
 >    - **Windsurf**: genera/integra `.windsurfrules`.
 >    - **Aider**: configura `read:` in `.aider.conf.yml`.
->    - **Eigent**: collega lo Space e richiama `skills/cipo-method/SKILL.md`.
->    - **Antigravity**: esegui `install.ps1` per registrare la skill globale.
-> 4. **Verifica l'integrazione**: conferma all'utente di aver recepito l'obbligo del PRD preventivo, la gerarchia di memoria su 3 piani e il protocollo di tracciamento continuo di `STATUS.md`.
+>    - **Eigent**: collega lo Space e richiama `skills/cipo-method/SKILL.md` (e `skills/cipo-audit/SKILL.md` per gli audit).
+>    - **Antigravity**: esegui `install.ps1` (o `install.sh`) per registrare entrambe le skill globali (`cipo-method` e `cipo-audit`).
+> 4. **Verifica l'integrazione**: conferma all'utente di aver recepito l'obbligo del PRD preventivo, la gerarchia di memoria su 3 piani, il protocollo di tracciamento continuo di `STATUS.md` e il gate `/cipo-audit`.
 
 ---
 
-## 🛡️ Il Duo Operativo CIPO.DEV
+## 🛡️ Il Trio Operativo CIPO.DEV
 
 Nell'ecosistema CIPO.DEV, lo sviluppo agentico si basa sul principio di singola responsabilità (SRP) applicato alla cooperazione con l'Intelligenza Artificiale:
 
@@ -46,7 +46,7 @@ Nessuna riga di codice senza una specifica validata. La skill impedisce all'agen
 1. **Problema** (perché intervenire adesso)
 2. **Success Criteria** (come verifichiamo che ha funzionato)
 3. **Scope In/Out** (cosa è esplicitamente escluso per evitare lo scope creep)
-4. **Vincoli** (tecnici, runtime, architetturali)
+4. **Vincoli** (tecnici, runtime, architetturali; per app esposte al pubblico, verifica anche i vincoli di sicurezza e conformità IT/UE di `cipo-audit`)
 5. **Piano Operativo** (fasi atomiche sequenziali)
 6. **Open Questions** (punti oscuri che rischiano di bloccare)
 
@@ -61,6 +61,7 @@ Zero debito di contesto e zero assunzioni. L'agente aggiorna autonomamente `STAT
 - **Regola "Write-Only in Session" (`STATUS.md`):** `STATUS.md` va letto **una sola volta** all'avvio della chat (Livello 5). Nei turni successivi della stessa sessione l'agente lo aggiorna su disco senza rileggerlo, mantenendo in memoria lo stato già caricato nella finestra attiva. *`STATUS.md` non va mai inserito nei file di caricamento automatico statico (`read:` o inclusioni dirette).*
 - **Append-Only (`MEMORY.md`):** Gli aggiornamenti vanno eseguiti esclusivamente in modalità *append* in fondo al file, senza rileggere o riscrivere le sezioni storiche.
 - **Regola DoD (Definition of Done):** È vietato marcare un task come `fatto` senza verifica deterministica (compilazione o test superato). Comando ed esito vanno esplicitati nelle note del task.
+- **Gate Pre/Post-Lancio (`/cipo-audit`):** Prima della messa in produzione o su richiesta `/cipo-audit`, la skill sorella [`cipo-audit`](skills/cipo-audit/SKILL.md) esegue un controllo *on-demand* a **0 token a riposo** in **4 fasi in sola lettura** (auto-ricognizione repo, mini-triage contestuale, verifica su **12 macro-aree / 61 controlli** ordinati `CRITICA` → `ALTA` → `MEDIA` tra Cybersecurity e Normativa IT/UE, e verdetto `NO-GO` / `GO CON RISERVE` / `GO` senza modificare file fino a conferma).
 
 ### 4. Isolamento Rigoroso delle Chat, Ordine di Boot & Prompt Caching
 **Una chat per ogni singolo progetto (e per singolo PRD).** Per evitare l'inquinamento cognitivo (*context drift*), azzerare il peso dei diff precedenti e massimizzare i *cache hit* tramite *exact prefix matching*:
@@ -149,10 +150,12 @@ Per azzerare la duplicazione delle regole tra editor diversi, mantieni i file or
   ```powershell
   irm https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/install.ps1 | iex
   ```
-- **Installazione via Git Clone:**
+- **Installazione via Git Clone + Setup:**
   ```powershell
   git clone https://github.com/Ste-CipoDev/CIPO-Method.git "$HOME/.gemini/config/skills/cipo-method"
+  cd "$HOME/.gemini/config/skills/cipo-method"; .\install.ps1   # Linux/macOS: ./install.sh
   ```
+  *(Il passaggio post-clone registra al primo livello sia `cipo-method` sia `cipo-audit` su `~/.gemini/config/skills/` e sincronizza automaticamente `~/.claude/skills/` e `~/.agents/skills/` se presenti).*
 - **Aggiornamento all'ultima versione:**
   - *Linux/macOS:* `curl -fsSL https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/update.sh | bash`
   - *Windows:* `irm https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/update.ps1 | iex`
@@ -160,7 +163,7 @@ Per azzerare la duplicazione delle regole tra editor diversi, mantieni i file or
   - *Linux/macOS:* `curl -fsSL https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/uninstall.sh | bash`
   - *Windows:* `irm https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/uninstall.ps1 | iex`
 
-- **Audit Pre/Post-Lancio (`/cipo-audit`):** Le installazioni globali e i template instradano il comando `/cipo-audit` verso `skills/cipo-audit/SKILL.md` (caricamento *on-demand* a zero token durante il coding ordinario).
+- **Audit Pre/Post-Lancio (`/cipo-audit`):** Su Antigravity, Claude Code e Open Agents la skill è già registrata dagli script sopra ed è invocabile direttamente con `/cipo-audit`. Su Cursor, Windsurf, Eigent e Aider viene instradata dai rispettivi template senza sprecare token durante il coding ordinario.
 
 > 💡 **Template pronti all'uso:** All'interno della cartella [`templates/`](templates/) di questo repository trovi il kit completo pronto da copiare nei tuoi progetti:
 > - **Modelli di Governance:** [`PRD.md`](templates/PRD.md), [`STATUS.md`](templates/STATUS.md), [`MEMORY.md`](templates/MEMORY.md) e [`skills.json`](templates/skills.json) per l'isolamento locale delle skill.
@@ -177,6 +180,7 @@ Prima di iniziare qualsiasi task o scrivere codice:
 3. Rispetta la gerarchia di memoria su 3 piani: `_system/memory/` (generale), `PROGETTI/<nome>/MEMORY.md` (il perché), `PROGETTI/<nome>/STATUS.md` (il cosa).
 4. Aggiorna sempre STATUS.md e MEMORY.md prima di chiudere il turno.
 5. Scrivi tutti i messaggi di commit rigorosamente in lingua italiana con Conventional Commits.
+6. Su comando `/cipo-audit` o richiesta di audit pre/post-lancio: leggi ed esegui `cipo-audit` (`~/.claude/skills/cipo-audit/SKILL.md` o `skills/cipo-audit/SKILL.md`) in sola lettura.
 ```
 
 #### C. Cursor (`.cursorrules` oppure `.cursor/rules/cipo-method.mdc`)
@@ -189,6 +193,7 @@ Before generating or editing code:
 3. Maintain 3-tier memory: update STATUS.md and MEMORY.md on every change.
 4. Apply 4-phase systematic debugging: isolate root cause before fixing.
 5. All git commits must strictly be in Italian with Conventional Commits format.
+6. On `/cipo-audit` or pre/post-launch audit requests, execute `cipo-audit` (`~/.agents/skills/cipo-audit/SKILL.md` or `skills/cipo-audit/SKILL.md`) in read-only mode.
 ```
 
 #### D. Windsurf (`.windsurfrules`)
@@ -199,6 +204,7 @@ All Cascade and AI agents must strictly follow the governance standards in `_sys
 - 3-tier persistent filesystem memory.
 - Automatic status tracking in STATUS.md.
 - Commit messages strictly in Italian.
+- On `/cipo-audit` or pre/post-launch audit requests, execute `cipo-audit` (`~/.agents/skills/cipo-audit/SKILL.md` or `skills/cipo-audit/SKILL.md`) in read-only mode.
 ```
 
 #### E. Aider (`.aider.conf.yml`)
@@ -214,10 +220,10 @@ commit-prompt: "All commit messages must be strictly in Italian following Conven
 #### F. Eigent (Desktop Multi-Agent Space & Skills)
 - Collega il tuo repository come **Space** (`Homepage > Spaces`).
 - Crea un file `EIGENT.md` nella root che richiama `_system/rules/cipo-method.md`.
-- In alternativa, importa la skill `skills/cipo-method/SKILL.md` nella sezione **Homepage > Agents > Skills**.
+- In alternativa, importa le skill `skills/cipo-method/SKILL.md` e `skills/cipo-audit/SKILL.md` nella sezione **Homepage > Agents > Skills**.
 
 #### G. LLM Web / Custom Instructions (ChatGPT, Claude Projects)
-Incolla il testo di `skills/cipo-method/SKILL.md` all'interno delle **Project Instructions** o nel **System Prompt** dell'assistente.
+Incolla il testo di `skills/cipo-method/SKILL.md` all'interno delle **Project Instructions** o nel **System Prompt** dell'assistente; per eseguire un audit pre/post-lancio one-shot su un'app, incolla invece `skills/cipo-audit/SKILL.md`.
 
 ---
 
@@ -230,7 +236,7 @@ Quando utilizzi sia il motore ingegneristico di **C.I.P.O.** sia il framework di
 Before taking any action, reading files or writing code, you MUST read and strictly adhere to:
 1. AGENTS.md (Central governance, 3-tier memory, orchestrator protocols)
 2. _system/rules/cipo-dev.md (Engineering standards, pragmatism ladder, ACID, zero over-engineering)
-3. _system/rules/cipo-method.md (PRD requirement, task tracking, 4-phase debugging, chat isolation)
+3. _system/rules/cipo-method.md (PRD requirement, task tracking, 4-phase debugging, chat isolation, `/cipo-audit` gate)
 ```
 
 #### Configurazione Aider Unificata (`.aider.conf.yml`)
