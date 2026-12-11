@@ -62,7 +62,8 @@ jobs:
       - name: Verify installed skill file
         run: |
           test -f "$HOME/.gemini/config/skills/cipo-method/SKILL.md"
-          echo "Verified cipo-method installation on Linux"
+          test -f "$HOME/.gemini/config/skills/cipo-audit/SKILL.md"
+          echo "Verified cipo-method and cipo-audit installation on Linux"
 
   test-install-windows:
     name: Test Install (Windows)
@@ -89,8 +90,10 @@ jobs:
       - name: Verify installed skill file
         shell: pwsh
         run: |
-          $path = "$env:USERPROFILE\.gemini\config\skills\cipo-method\SKILL.md"
-          if (-not (Test-Path $path)) {
-              throw "File SKILL.md non trovato in $path dopo install.ps1"
+          foreach ($skill in @("cipo-method", "cipo-audit")) {
+              $path = "$env:USERPROFILE\.gemini\config\skills\$skill\SKILL.md"
+              if (-not (Test-Path $path)) {
+                  throw "File SKILL.md non trovato in $path dopo install.ps1"
+              }
           }
-          Write-Host "Verificata installazione cipo-method su Windows con successo!"
+          Write-Host "Verificata installazione cipo-method e cipo-audit su Windows con successo!"

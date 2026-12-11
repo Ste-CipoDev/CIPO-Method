@@ -5,6 +5,7 @@
       "include_only": [
         "cipo-dev",
         "cipo-method",
+        "cipo-audit",
         "systematic-debugging",
         "git-workflow-and-versioning"
       ],

@@ -35,6 +35,7 @@ Nell'ecosistema CIPO.DEV, lo sviluppo agentico si basa sul principio di singola 
 |---|---|---|
 | **Senior Software Engineer** | [`cipo-dev`](https://github.com/Ste-CipoDev/CIPO-Dev) | **Come si scrive il codice (C.I.P.O.):** impone la Scala del Pragmatismo Operativo, YAGNI radicale, divieto di astrazioni premature (niente interfacce a implementazione singola o factory fittizie), transazioni atomiche ACID, tipi esatti (`decimal`) e commit rigorosamente in italiano. |
 | **Project Orchestrator** | **`cipo-method`** *(Questo modulo)* | **Come si governa il progetto:** esige il PRD preventivo obbligatorio prima di qualsiasi codice, governa i 3 piani di memoria su filesystem, traccia in tempo reale `STATUS.md` e `MEMORY.md`, isola le chat e configura la dieta delle skill (`.agents/skills.json`) per abbattere i costi di contesto. |
+| **Launch & Compliance Auditor** | **`cipo-audit`** *(Inclusa in questo repo)* | **Come si valida prima/dopo il lancio (`/cipo-audit`):** esegue audit in sola lettura ordinato per criticità (`CRITICA` → `ALTA` → `MEDIA`) su Cybersecurity applicativa/cloud/AI e Normativa Italiana/UE (GDPR, AI Act, Codice del Consumo, NIS2, fisco SdI), con verdetto Go/No-Go. |
 
 ---
 
@@ -82,6 +83,7 @@ Caricare globalmente decine di skill irrilevanti (es. Unity 3D in un ERP web, o 
       "include_only": [
         "cipo-dev",
         "cipo-method",
+        "cipo-audit",
         "systematic-debugging",
         "git-workflow-and-versioning"
       ],
@@ -157,6 +159,8 @@ Per azzerare la duplicazione delle regole tra editor diversi, mantieni i file or
 - **Disinstallazione:**
   - *Linux/macOS:* `curl -fsSL https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/uninstall.sh | bash`
   - *Windows:* `irm https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main/uninstall.ps1 | iex`
+
+- **Audit Pre/Post-Lancio (`/cipo-audit`):** Le installazioni globali e i template instradano il comando `/cipo-audit` verso `skills/cipo-audit/SKILL.md` (caricamento *on-demand* a zero token durante il coding ordinario).
 
 > 💡 **Template pronti all'uso:** All'interno della cartella [`templates/`](templates/) di questo repository trovi il kit completo pronto da copiare nei tuoi progetti:
 > - **Modelli di Governance:** [`PRD.md`](templates/PRD.md), [`STATUS.md`](templates/STATUS.md), [`MEMORY.md`](templates/MEMORY.md) e [`skills.json`](templates/skills.json) per l'isolamento locale delle skill.

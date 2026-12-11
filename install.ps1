@@ -5,36 +5,44 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-Write-Host "Installazione di CIPO-METHOD (cipo-method) in corso..." -ForegroundColor Cyan
-
-$destSkills = "$env:USERPROFILE\.gemini\config\skills\cipo-method"
-New-Item -ItemType Directory -Force -Path $destSkills | Out-Null
+Write-Host "Installazione di CIPO-METHOD e CIPO-AUDIT in corso..." -ForegroundColor Cyan
 
 $baseUrl = "https://raw.githubusercontent.com/Ste-CipoDev/CIPO-Method/main"
+$skills = @("cipo-method", "cipo-audit")
+$geminiRoot = "$env:USERPROFILE\.gemini\config\skills"
+$claudeRoot = "$env:USERPROFILE\.claude\skills"
+$agentsRoot = "$env:USERPROFILE\.agents\skills"
 
-# Installazione da file locale se eseguito da repo clonato, altrimenti da GitHub
-if (Test-Path ".\skills\cipo-method\SKILL.md") {
-    Copy-Item -Force ".\skills\cipo-method\SKILL.md" -Destination "$destSkills\SKILL.md"
-} else {
-    Invoke-RestMethod -Uri "$baseUrl/skills/cipo-method/SKILL.md" -OutFile "$destSkills\SKILL.md"
+foreach ($skill in $skills) {
+    $destSkills = Join-Path $geminiRoot $skill
+    New-Item -ItemType Directory -Force -Path $destSkills | Out-Null
+    $destFile = Join-Path $destSkills "SKILL.md"
+    $localFile = ".\skills\$skill\SKILL.md"
+
+    # Installazione da file locale se eseguito da repo clonato, altrimenti da GitHub
+    if (Test-Path $localFile) {
+        Copy-Item -Force $localFile -Destination $destFile
+    } else {
+        Invoke-RestMethod -Uri "$baseUrl/skills/$skill/SKILL.md" -OutFile $destFile
+    }
+
+    # Rilevamento automatico di Claude Code e Open Agents su Windows
+    if (Test-Path $claudeRoot) {
+        $destClaude = Join-Path $claudeRoot $skill
+        New-Item -ItemType Directory -Force -Path $destClaude | Out-Null
+        Copy-Item -Force $destFile -Destination (Join-Path $destClaude "SKILL.md")
+        Write-Host "Skill sincronizzata in: $destClaude\" -ForegroundColor Green
+    }
+
+    if (Test-Path $agentsRoot) {
+        $destAgents = Join-Path $agentsRoot $skill
+        New-Item -ItemType Directory -Force -Path $destAgents | Out-Null
+        Copy-Item -Force $destFile -Destination (Join-Path $destAgents "SKILL.md")
+        Write-Host "Skill sincronizzata in: $destAgents\" -ForegroundColor Green
+    }
 }
 
-# Rilevamento automatico di Claude Code e Open Agents su Windows
-$claudeSkills = "$env:USERPROFILE\.claude\skills"
-if (Test-Path $claudeSkills) {
-    New-Item -ItemType Directory -Force -Path "$claudeSkills\cipo-method" | Out-Null
-    Copy-Item -Force "$destSkills\SKILL.md" -Destination "$claudeSkills\cipo-method\SKILL.md"
-    Write-Host "Skill sincronizzata in: $claudeSkills\cipo-method\" -ForegroundColor Green
-}
-
-$agentsSkills = "$env:USERPROFILE\.agents\skills"
-if (Test-Path $agentsSkills) {
-    New-Item -ItemType Directory -Force -Path "$agentsSkills\cipo-method" | Out-Null
-    Copy-Item -Force "$destSkills\SKILL.md" -Destination "$agentsSkills\cipo-method\SKILL.md"
-    Write-Host "Skill sincronizzata in: $agentsSkills\cipo-method\" -ForegroundColor Green
-}
-
-Write-Host "CIPO-METHOD (cipo-method) installato con successo!" -ForegroundColor Green
+Write-Host "CIPO-METHOD e CIPO-AUDIT installati con successo!" -ForegroundColor Green
 
 if ($Tandem) {
     Write-Host "Installazione combinata Tandem: installazione di C.I.P.O. (cipo-dev) in corso..." -ForegroundColor Cyan

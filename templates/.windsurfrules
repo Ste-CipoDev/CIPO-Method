@@ -5,3 +5,4 @@ All Cascade and AI agents must strictly adhere to the project standards defined 
 1. Consult `AGENTS.md` for workflow rules, orchestrator protocols, and memory handling.
 2. Apply the C.I.P.O. engineering standards defined in `_system/rules/cipo-dev.md`.
 3. Follow the CIPO.DEV method defined in `_system/rules/cipo-method.md`.
+4. On `/cipo-audit` or pre/post-launch audit requests, execute `cipo-audit` (`~/.agents/skills/cipo-audit/SKILL.md` or `skills/cipo-audit/SKILL.md`) in read-only mode.

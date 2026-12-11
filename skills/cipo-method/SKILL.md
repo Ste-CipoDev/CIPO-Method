@@ -35,7 +35,7 @@ Un PRD valido secondo il Metodo CIPO.DEV deve contenere 6 sezioni minime non neg
 1. **Problema**: Cosa non funziona e perché è rilevante adesso.
 2. **Success Criteria**: Metriche e test concreti per verificare che l'obiettivo sia raggiunto.
 3. **Scope (In/Out)**: Confini netti; cosa è incluso e cosa è **esplicitamente escluso** per evitare lo scope creep.
-4. **Vincoli**: Tecnologici, di runtime, di compatibilità, di tempo o di dipendenze.
+4. **Vincoli**: Tecnologici, di runtime, di compatibilità, di tempo o di dipendenze (per app web/SaaS/AI esposte al pubblico, verifica anche i requisiti di sicurezza e conformità IT/UE tramite `cipo-audit`).
 5. **Piano Operativo**: Fasi sequenziali di sviluppo a passi atomici e verificabili.
 6. **Open Questions**: Dubbi tecnici o architetturali che bloccano o rischiano di bloccare il lavoro.
 
@@ -63,6 +63,7 @@ L'agente aggiorna la persistenza su disco **in piena autonomia e in tempo reale*
    - **Write-Only in Session (Prefix Caching):** `STATUS.md` va letto **una sola volta** all'avvio della chat (Livello 5 del boot). Nei turni successivi della stessa sessione, **aggiornalo su disco senza rileggerlo**, mantenendo in memoria lo stato già caricato nella finestra attiva per preservare l'integrità del prefisso in cache. Non inserire mai `STATUS.md` nei file di caricamento automatico statico (`read:` o inclusioni dirette).
    - **Aggiornamento Contestuale:** Ogni volta che completi un task o modifichi file di codice, aggiorna contestualmente `STATUS.md` del progetto (data odierna e riga "Prossimo passo immediato").
    - **Regola DoD (Definition of Done)**: È tassativamente vietato marcare un task come `fatto` senza averne eseguito e superato la verifica deterministica (compilazione `dotnet build` / `npm run build`, suite di test o linter). Riporta sempre il comando eseguito e l'esito nella colonna Note. Se la verifica fallisce o non è eseguibile, il task rimane `in corso` o passa a `bloccato`.
+   - **Gate Pre/Post-Lancio (`/cipo-audit`)**: Prima della messa in produzione di un'app o quando l'utente invoca `/cipo-audit` (in qualsiasi ambiente: Antigravity, Claude Code, Cursor, Windsurf, Aider, Eigent), leggi ed esegui la skill sorella `cipo-audit` (`skills/cipo-audit/SKILL.md` o `~/.gemini/config/skills/cipo-audit/SKILL.md`) in sola lettura senza alterare file fino a conferma.
 2. **Tracciamento delle Decisioni (Append-Only)**: Se durante lo sviluppo emerge un vincolo tecnico imprevisto, una decisione architetturale o la risoluzione alla radice di un problema, **aggiungi immediatamente la voce datata esclusivamente in modalità *append* in fondo a `MEMORY.md`**, senza rileggere o riscrivere le sezioni storiche.
 3. **Compattazione Deterministica a Finestra Mobile**: Mantieni in `STATUS.md` solo i task attivi e un massimo di **5 task completati recentemente**. Quando si chiude un sesto task, riassumi i task completati precedenti in una voce aggregata di rilascio in `MEMORY.md` ed eliminali da `STATUS.md`, mantenendo il file sempre al di sotto delle 50 righe.
 
@@ -101,6 +102,7 @@ Ogni progetto isola le proprie skill ereditando selettivamente da quelle globali
       "include_only": [
         "cipo-dev",
         "cipo-method",
+        "cipo-audit",
         "systematic-debugging",
         "git-workflow-and-versioning"
       ],
@@ -119,7 +121,7 @@ Ogni progetto isola le proprie skill ereditando selettivamente da quelle globali
 All'avvio di un progetto o quando si riscontra degradazione di risposta, esegui o richiedi l'audit:
 1. Ispeziona lo stack del progetto leggendo file di build/manifesto (`.csproj`, `package.json`, `ProjectSettings`, ecc.).
 2. Valuta le skill attive marcando ciascuna come *Pertinente*, *Irrilevante* o *Rumore di contesto*.
-3. Genera o aggiorna `.agents/skills.json` mantenendo attive solo le skill specifiche dello stack oltre ai pilastri universali (`cipo-dev`, `cipo-method`, `systematic-debugging`, `git-workflow-and-versioning`).
+3. Genera o aggiorna `.agents/skills.json` mantenendo attive solo le skill specifiche dello stack oltre ai pilastri universali (`cipo-dev`, `cipo-method`, `cipo-audit`, `systematic-debugging`, `git-workflow-and-versioning`).
 
 ---
 
