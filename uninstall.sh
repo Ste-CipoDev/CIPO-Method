@@ -9,7 +9,7 @@ REMOVED=0
 for ROOT in "$HOME/.gemini/config/skills" "$HOME/.claude/skills" "$HOME/.agents/skills"; do
     for SKILL in cipo-method cipo-audit; do
         if [ -d "$ROOT/$SKILL" ]; then
-            rm -rf "$ROOT/$SKILL"
+            rm -rf "${ROOT:?}/${SKILL:?}"
             echo -e "\033[0;36mRimossa skill: $ROOT/$SKILL\033[0m"
             REMOVED=1
         fi
